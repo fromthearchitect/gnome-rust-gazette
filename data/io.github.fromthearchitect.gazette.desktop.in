@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Gazette
+Exec=gazette
+Icon=io.github.fromthearchitect.gazette
+Terminal=false
+Type=Application
+Categories=Utility;
+Keywords=GTK;
+StartupNotify=true
+DBusActivatable=true

@@ -1,0 +1,6 @@
+# List of source files containing translatable strings.
+# Please keep this file sorted alphabetically.
+data/io.github.fromthearchitect.gazette.desktop.in
+data/io.github.fromthearchitect.gazette.metainfo.xml.in
+data/io.github.fromthearchitect.gazette.gschema.xml
+src/window.ui

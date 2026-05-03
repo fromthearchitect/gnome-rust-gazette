@@ -1,0 +1,14 @@
+# Rust
+target/
+
+# Meson
+builddir/
+
+# Flatpak
+.flatpak-builder/
+
+# Builder local run directory
+run/
+
+# Generated from src/config.rs.in by Meson at build time
+src/config.rs
