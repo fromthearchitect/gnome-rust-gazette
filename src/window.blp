@@ -1,0 +1,86 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $GazetteWindow : Adw.ApplicationWindow {
+  title: _("Gazette");
+  default-width: 1000;
+  default-height: 700;
+
+  Adw.Breakpoint {
+    condition ("max-width: 600sp")
+
+    setters {
+      split_view.collapsed: true;
+    }
+  }
+
+  content: Adw.NavigationSplitView split_view {
+    sidebar: Adw.NavigationPage {
+      title: _("Feeds");
+
+      child: Adw.ToolbarView {
+        [top]
+        Adw.HeaderBar {}
+
+        content: ScrolledWindow {
+          child: ListBox feed_list {
+            selection-mode: single;
+
+            styles ["navigation-sidebar"]
+
+            ListBoxRow {
+              child: Label {
+                label: _("All Articles");
+                halign: start;
+                margin-start: 12;
+                margin-end: 12;
+                margin-top: 6;
+                margin-bottom: 6;
+              };
+            }
+          };
+        };
+      };
+    };
+
+    content: Adw.NavigationPage {
+      title: _("Articles");
+
+      child: Adw.ToolbarView {
+        [top]
+        Adw.HeaderBar {
+          [end]
+          MenuButton {
+            primary: true;
+            icon-name: "open-menu-symbolic";
+            tooltip-text: _("Main Menu");
+            menu-model: primary_menu;
+          }
+        }
+
+        content: Adw.StatusPage placeholder {
+          icon-name: "rss-symbolic";
+          title: _("No Feed Selected");
+          description: _("Select a feed from the sidebar to see its articles.");
+        };
+      };
+    };
+  };
+}
+
+menu primary_menu {
+  section {
+    item {
+      label: _("_Preferences");
+      action: "app.preferences";
+    }
+    item {
+      label: _("_Keyboard Shortcuts");
+      action: "app.shortcuts";
+    }
+    item {
+      label: _("_About Gazette");
+      action: "app.about";
+    }
+  }
+}

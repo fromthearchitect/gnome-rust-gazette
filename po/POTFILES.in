@@ -3,4 +3,5 @@
 data/io.github.fromthearchitect.gazette.desktop.in
 data/io.github.fromthearchitect.gazette.metainfo.xml.in
 data/io.github.fromthearchitect.gazette.gschema.xml
-src/window.ui
+src/shortcuts-dialog.blp
+src/window.blp

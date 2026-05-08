@@ -28,9 +28,12 @@ mod imp {
     #[derive(Debug, Default, gtk::CompositeTemplate)]
     #[template(resource = "/io/github/fromthearchitect/gazette/window.ui")]
     pub struct GazetteWindow {
-        // Template widgets
         #[template_child]
-        pub label: TemplateChild<gtk::Label>,
+        pub split_view: TemplateChild<adw::NavigationSplitView>,
+        #[template_child]
+        pub feed_list: TemplateChild<gtk::ListBox>,
+        #[template_child]
+        pub placeholder: TemplateChild<adw::StatusPage>,
     }
 
     #[glib::object_subclass]
