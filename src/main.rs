@@ -20,9 +20,11 @@
 
 mod application;
 mod config;
+mod feed;
 mod window;
 
 use self::application::GazetteApplication;
+use self::feed::Feed;
 use self::window::GazetteWindow;
 
 use config::{GETTEXT_PACKAGE, LOCALEDIR, PKGDATADIR};
