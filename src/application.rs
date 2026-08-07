@@ -22,6 +22,7 @@ use gettextrs::gettext;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use gtk::{gio, glib};
+use std::cell::OnceCell;
 
 use crate::config::VERSION;
 use crate::GazetteWindow;
@@ -30,7 +31,12 @@ mod imp {
     use super::*;
 
     #[derive(Debug, Default)]
-    pub struct GazetteApplication {}
+    pub struct GazetteApplication {
+        // The second executor. Built once in `main()`, before the GTK
+        // application runs, and outlives every fetch that borrows it —
+        // see Chapter 7.
+        pub tokio: OnceCell<tokio::runtime::Handle>,
+    }
 
     #[glib::object_subclass]
     impl ObjectSubclass for GazetteApplication {
@@ -77,12 +83,27 @@ glib::wrapper! {
 }
 
 impl GazetteApplication {
-    pub fn new(application_id: &str, flags: &gio::ApplicationFlags) -> Self {
-        glib::Object::builder()
+    pub fn new(
+        application_id: &str,
+        flags: &gio::ApplicationFlags,
+        tokio: tokio::runtime::Handle,
+    ) -> Self {
+        let app: Self = glib::Object::builder()
             .property("application-id", application_id)
             .property("flags", flags)
             .property("resource-base-path", "/io/github/fromthearchitect/gazette")
-            .build()
+            .build();
+        app.imp()
+            .tokio
+            .set(tokio)
+            .expect("tokio handle set once at construction");
+        app
+    }
+
+    /// The shared Tokio runtime handle — the executor every network fetch
+    /// runs on. Available from any `GazetteWindow` via its `application()`.
+    pub fn tokio_handle(&self) -> tokio::runtime::Handle {
+        self.imp().tokio.get().expect("tokio handle set").clone()
     }
 
     fn setup_gactions(&self) {

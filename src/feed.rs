@@ -24,8 +24,14 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use std::cell::{Cell, RefCell};
 
+use crate::fetch::FeedItem;
+
 mod imp {
     use super::*;
+
+    use std::sync::OnceLock;
+
+    use glib::subclass::Signal;
 
     #[derive(Debug, Default, Properties)]
     #[properties(wrapper_type = super::Feed)]
@@ -36,6 +42,11 @@ mod imp {
         pub uri: RefCell<String>,
         #[property(get, set)]
         pub unread_count: Cell<u32>,
+
+        // Plain data, not a property: `Vec<FeedItem>` has no `glib::Value`
+        // mapping, and nothing outside this module needs to bind to it
+        // directly. `items()` and `set_items()` are the accessors.
+        pub items: RefCell<Vec<FeedItem>>,
     }
 
     #[glib::object_subclass]
@@ -45,7 +56,12 @@ mod imp {
     }
 
     #[glib::derived_properties]
-    impl ObjectImpl for Feed {}
+    impl ObjectImpl for Feed {
+        fn signals() -> &'static [Signal] {
+            static SIGNALS: OnceLock<Vec<Signal>> = OnceLock::new();
+            SIGNALS.get_or_init(|| vec![Signal::builder("items-updated").build()])
+        }
+    }
 }
 
 glib::wrapper! {
@@ -58,5 +74,18 @@ impl Feed {
             .property("name", name)
             .property("uri", uri)
             .build()
+    }
+
+    pub fn items(&self) -> Vec<FeedItem> {
+        self.imp().items.borrow().clone()
+    }
+
+    /// Replaces this feed's items and emits `items-updated`. The count
+    /// crossing over from a real fetch is what makes `unread-count` real
+    /// too, rather than the placeholder zero every sample feed starts with.
+    pub fn set_items(&self, items: Vec<FeedItem>) {
+        self.set_unread_count(items.len() as u32);
+        self.imp().items.replace(items);
+        self.emit_by_name::<()>("items-updated", &[]);
     }
 }

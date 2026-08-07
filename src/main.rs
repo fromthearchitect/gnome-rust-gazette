@@ -21,6 +21,7 @@
 mod application;
 mod config;
 mod feed;
+mod fetch;
 mod window;
 
 use self::application::GazetteApplication;
@@ -44,14 +45,35 @@ fn main() -> glib::ExitCode {
         .expect("Could not load resources");
     gio::resources_register(&resources);
 
+    // The second executor (Chapter 7). Built before the GTK application and
+    // dropped after it exits, so it outlives every fetch that borrows its
+    // handle — the GLib main loop is the other executor, and it never
+    // blocks waiting on this one.
+    let tokio_runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .thread_name("gazette-fetch")
+        .enable_all()
+        .build()
+        .expect("failed to build Tokio runtime");
+
     // Create a new GtkApplication. The application manages our main loop,
     // application windows, integration with the window manager/compositor, and
     // desktop features such as file opening and single-instance applications.
-    let app = GazetteApplication::new("io.github.fromthearchitect.gazette", &gio::ApplicationFlags::empty());
+    let app = GazetteApplication::new(
+        "io.github.fromthearchitect.gazette",
+        &gio::ApplicationFlags::empty(),
+        tokio_runtime.handle().clone(),
+    );
 
     // Run the application. This function will block until the application
     // exits. Upon return, we have our exit code to return to the shell. (This
     // is the code you see when you do `echo $?` after running a command in a
     // terminal.
-    app.run()
+    let exit_code = app.run();
+
+    // Drop the runtime only after the main loop has exited, so any
+    // in-flight fetch is cancelled cleanly rather than outliving the window
+    // that would have consumed its result.
+    drop(tokio_runtime);
+    exit_code
 }

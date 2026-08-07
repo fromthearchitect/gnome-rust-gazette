@@ -87,7 +87,24 @@ mod imp {
 
             let store = gio::ListStore::new::<Feed>();
             for (name, uri) in SAMPLE_FEEDS {
-                store.append(&Feed::new(name, uri));
+                let feed = Feed::new(name, uri);
+
+                // Reacting to items-updated is a separate job from fetching
+                // them — the fetch (wired below, on feed-selected) never
+                // logs directly, it just calls `feed.set_items(...)`.
+                feed.connect_closure(
+                    "items-updated",
+                    false,
+                    glib::closure_local!(move |feed: Feed| {
+                        let items = feed.items();
+                        eprintln!("{}: {} items", feed.name(), items.len());
+                        for item in items.iter().take(3) {
+                            eprintln!("  - {}", item.title);
+                        }
+                    }),
+                );
+
+                store.append(&feed);
             }
             self.feeds.set(store.clone()).expect("feeds set once");
 
@@ -151,12 +168,43 @@ mod imp {
                 .build();
 
             // feed-selected is the seam Chapter 7 joins an async fetcher
-            // onto. For now, a single consumer that logs.
+            // onto: selecting a feed now fetches it for real.
             obj.connect_closure(
                 "feed-selected",
                 false,
-                glib::closure_local!(move |_window: &super::GazetteWindow, feed: Feed| {
+                glib::closure_local!(move |window: &super::GazetteWindow, feed: Feed| {
                     eprintln!("feed selected: {} ({})", feed.name(), feed.uri());
+
+                    // The GLib executor owns `feed` and `window`; the Tokio
+                    // executor (below) only ever sees the URI string it
+                    // needs to fetch. Neither side touches the other's
+                    // objects directly — the `.await` on the join handle is
+                    // the only crossing.
+                    let tokio_handle = window
+                        .application()
+                        .and_downcast::<crate::application::GazetteApplication>()
+                        .expect("window has a GazetteApplication")
+                        .tokio_handle();
+                    let uri = feed.uri();
+
+                    glib::MainContext::default().spawn_local(async move {
+                        let result = tokio_handle
+                            .spawn(async move { crate::fetch::fetch_feed(&uri).await })
+                            .await;
+
+                        match result {
+                            Ok(Ok(items)) => feed.set_items(items),
+                            Ok(Err(fetch_err)) => {
+                                eprintln!("fetch failed for {}: {fetch_err}", feed.name());
+                            }
+                            Err(join_err) => {
+                                eprintln!(
+                                    "fetch task for {} did not complete: {join_err}",
+                                    feed.name()
+                                );
+                            }
+                        }
+                    });
                 }),
             );
         }
