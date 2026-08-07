@@ -49,12 +49,13 @@ impl fmt::Display for FetchError {
 /// nothing in this function, or anything it calls, touches a widget or a
 /// GObject. That's what makes it safe to run off the GLib main thread.
 pub async fn fetch_feed(uri: &str) -> Result<Vec<FeedItem>, FetchError> {
-    let bytes = reqwest::get(uri)
+    let response = reqwest::get(uri)
         .await
         .map_err(FetchError::Request)?
-        .bytes()
-        .await
+        .error_for_status()
         .map_err(FetchError::Request)?;
+
+    let bytes = response.bytes().await.map_err(FetchError::Request)?;
 
     let parsed = feed_rs::parser::parse(&bytes[..]).map_err(FetchError::Parse)?;
 

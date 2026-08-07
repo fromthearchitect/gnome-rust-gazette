@@ -71,9 +71,11 @@ fn main() -> glib::ExitCode {
     // terminal.
     let exit_code = app.run();
 
-    // Drop the runtime only after the main loop has exited, so any
-    // in-flight fetch is cancelled cleanly rather than outliving the window
-    // that would have consumed its result.
+    // `tokio_runtime` would drop here anyway at end of scope; the explicit
+    // drop just documents the ordering. Runtime::drop blocks this thread
+    // until every worker stops and abandons whatever tasks haven't
+    // finished — abrupt, not a cooperative cancel — which is still better
+    // than a fetch outliving the window that would have consumed it.
     drop(tokio_runtime);
     exit_code
 }

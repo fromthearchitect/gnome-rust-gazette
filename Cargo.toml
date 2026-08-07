@@ -7,6 +7,11 @@ edition = "2021"
 gettext-rs = { version = "0.7", features = ["gettext-system"] }
 gtk = { version = "0.11", package = "gtk4", features = ["gnome_50"] }
 adw = { version = "0.9", package = "libadwaita", features = ["v1_9"] }
-tokio = { version = "1.53.1", features = ["rt-multi-thread"] }
+tokio = { version = "1.53.1", features = ["rt-multi-thread", "net", "time"] }
 feed-rs = "2.4.0"
+# Pinned to 0.12, not the newer 0.13: this is the last version where the TLS
+# feature is spelled "rustls-tls" (0.13 renamed it to "rustls" and made
+# rustls the default backend, which would make the feature line below
+# redundant rather than wrong — but the crate this book was written against
+# is 0.12, so that's what's pinned).
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
