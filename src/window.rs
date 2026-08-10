@@ -167,7 +167,7 @@ mod imp {
                 .sync_create()
                 .build();
 
-            // feed-selected is the seam Part 6 joins an async fetcher
+            // feed-selected is the seam Chapter 7 joins an async fetcher
             // onto: selecting a feed now fetches it for real.
             obj.connect_closure(
                 "feed-selected",

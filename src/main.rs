@@ -45,7 +45,7 @@ fn main() -> glib::ExitCode {
         .expect("Could not load resources");
     gio::resources_register(&resources);
 
-    // The second executor (Part 6). Built before the GTK application and
+    // The second executor (Chapter 7). Built before the GTK application and
     // dropped after it exits, so it outlives every fetch that borrows its
     // handle — the GLib main loop is the other executor, and it never
     // blocks waiting on this one.
