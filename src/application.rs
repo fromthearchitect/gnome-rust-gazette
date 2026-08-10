@@ -34,7 +34,7 @@ mod imp {
     pub struct GazetteApplication {
         // The second executor. Built once in `main()`, before the GTK
         // application runs, and outlives every fetch that borrows it —
-        // see Chapter 7.
+        // see Part 6.
         pub tokio: OnceCell<tokio::runtime::Handle>,
     }
 
